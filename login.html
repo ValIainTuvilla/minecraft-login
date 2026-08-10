@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft Login</title>
+<link rel="stylesheet" href="design.css">
+</head>
+<body>
+
+<div>
+    <div class="stage" id="stage">
+
+        <div class="login-container" id="authCard">
+            <h1 class="login-title">Mine<span>craft</span> Login</h1>
+
+            <div class="auth-flow" id="authFlow">
+                <p class="mode-sub" id="modeSub">Log in to your account</p>
+
+                <div class="form-success" id="formSuccess"></div>
+                <div class="form-error" id="formError"></div>
+
+                <form id="authForm" novalidate>
+                    <div class="input-group">
+                        <label for="username">Username: </label>
+                        <input type="text" id="username" placeholder="Steve_123" autocomplete="username" />
+                        <div class="field-error" id="usernameError"></div>
+                    </div>
+                    <div class="input-group" id="emailGroup">
+                        <label for="email">Gmail: </label>
+                        <input type="email" id="email" placeholder="you@gmail.com" autocomplete="email" />
+                        <div class="field-error" id="emailError"></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="password">Password: </label>
+                        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
+                        <div class="field-error" id="passwordError"></div>
+                    </div>
+                    <button type="submit" class="login-btn" id="submitBtn">Log In</button>
+                </form>
+
+                <p class="signup-text" id="toggleText">
+                    New here? <a id="toggleLink">Create an account</a>
+                </p>
+            </div>
+        </div>
+
+        <div class="dashboard-panel" id="dashboardPanel">
+            <button class="logout-btn" id="logoutBtn">Log Out</button>
+
+            <div class="dash-grid">
+                <div class="dash-face" id="dashFace">
+                    <img id="faceImg" class="face-img" src="steve-head.jpg" alt="Steve face" />
+                </div>
+
+                <div class="dash-info">
+                    <p><span class="dash-label">Name: </span><span id="infoName">—</span></p>
+                    <p><span class="dash-label">Gmail: </span><span id="infoEmail">—</span></p>
+                </div>
+
+                <div class="dash-picture">
+                    <img id="worldImg" class="world-img" src="world-picture.jpg" alt="World preview" />
+                    <p class="scene-caption">Your world preview</p>
+                </div>
+
+                <div class="dash-body">
+                    <div class="viewer" id="viewer">
+                        <div class="card" id="steveCard">
+                            <img id="steveImg" class="steve-img" src="steve.png" alt="Steve" />
+                        </div>
+                    </div>
+                    <p class="viewer-hint">Right-click + drag to rotate</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <p class="note">Demo only but the accounts are stored in memory for this session and reset on reload.</p>
+</div>
+
+<script>
+(function () {
+    const accounts = {};
+    let mode = 'login'; // 'login' | 'signup'
+    let currentUser = null;
+
+    const authCard = document.getElementById('authCard');
+    const dashboardPanel = document.getElementById('dashboardPanel');
+    const stage = document.getElementById('stage');
+    const modeSub = document.getElementById('modeSub');
+    const form = document.getElementById('authForm');
+    const usernameInput = document.getElementById('username');
+    const emailInput = document.getElementById('email');
+    const emailGroup = document.getElementById('emailGroup');
+    const passwordInput = document.getElementById('password');
+    const usernameError = document.getElementById('usernameError');
+    const emailError = document.getElementById('emailError');
+    const passwordError = document.getElementById('passwordError');
+    const formError = document.getElementById('formError');
+    const formSuccess = document.getElementById('formSuccess');
+    const submitBtn = document.getElementById('submitBtn');
+    const toggleText = document.getElementById('toggleText');
+    let toggleLink = document.getElementById('toggleLink');
+    const infoName = document.getElementById('infoName');
+    const infoEmail = document.getElementById('infoEmail');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    function clearErrors() {
+        usernameError.textContent = '';
+        emailError.textContent = '';
+        passwordError.textContent = '';
+        formError.textContent = '';
+        formError.classList.remove('show');
+        formSuccess.textContent = '';
+        formSuccess.classList.remove('show');
+        usernameInput.classList.remove('error');
+        emailInput.classList.remove('error');
+        passwordInput.classList.remove('error');
+    }
+
+    function setMode(newMode) {
+        mode = newMode;
+        clearErrors();
+        form.reset();
+        if (mode === 'login') {
+            modeSub.textContent = 'Log in to your account';
+            submitBtn.textContent = 'Log In';
+            toggleText.innerHTML = 'New here? <a id="toggleLink">Create an account</a>';
+            emailGroup.style.display = 'none';
+        } else {
+            modeSub.textContent = 'Create a new account';
+            submitBtn.textContent = 'Sign Up';
+            toggleText.innerHTML = 'Already have an account? <a id="toggleLink">Log in</a>';
+            emailGroup.style.display = 'block';
+        }
+        toggleLink = document.getElementById('toggleLink');
+        toggleLink.addEventListener('click', function () {
+            setMode(mode === 'login' ? 'signup' : 'login');
+        });
+        usernameInput.focus();
+    }
+
+    toggleLink.addEventListener('click', function () {
+        setMode(mode === 'login' ? 'signup' : 'login');
+    });
+
+    function showDashboard(username, email) {
+        stage.classList.add('logged-in');
+        infoName.textContent = username;
+        infoEmail.textContent = email || '—';
+    }
+
+    function showAuthFlow() {
+        stage.classList.remove('logged-in');
+        clearErrors();
+        form.reset();
+    }
+
+    logoutBtn.addEventListener('click', function () {
+        currentUser = null;
+        setMode('login');
+        showAuthFlow();
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearErrors();
+
+        const username = usernameInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        let hasError = false;
+
+        if (!username) {
+            usernameError.textContent = 'Enter a username.';
+            usernameInput.classList.add('error');
+            hasError = true;
+        } else if (username.length < 3) {
+            usernameError.textContent = 'Username must be at least 3 characters.';
+            usernameInput.classList.add('error');
+            hasError = true;
+        }
+
+        if (mode === 'signup') {
+            if (!email) {
+                emailError.textContent = 'Enter your Gmail address.';
+                emailInput.classList.add('error');
+                hasError = true;
+            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                emailError.textContent = 'Enter a valid email address.';
+                emailInput.classList.add('error');
+                hasError = true;
+            }
+        }
+
+        if (!password) {
+            passwordError.textContent = 'Enter a password.';
+            passwordInput.classList.add('error');
+            hasError = true;
+        } else if (mode === 'signup' && password.length < 6) {
+            passwordError.textContent = 'Password must be at least 6 characters.';
+            passwordInput.classList.add('error');
+            hasError = true;
+        }
+
+        if (hasError) return;
+
+        submitBtn.disabled = true;
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = mode === 'login' ? 'Logging in...' : 'Signing up...';
+
+        // Simulate a brief server round-trip
+        setTimeout(function () {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+
+            const key = username.toLowerCase();
+
+            if (mode === 'signup') {
+                if (accounts[key]) {
+                    formError.textContent = 'That username is already taken.';
+                    formError.classList.add('show');
+                    usernameInput.classList.add('error');
+                    return;
+                }
+                accounts[key] = { username: username, email: email, password: password };
+                setMode('login');
+                formSuccess.textContent = 'Account created! Log in below with your new username and password.';
+                formSuccess.classList.add('show');
+            } else {
+                const account = accounts[key];
+                if (!account) {
+                    formError.textContent = 'No account found with that username. Try signing up first.';
+                    formError.classList.add('show');
+                    return;
+                }
+                if (account.password !== password) {
+                    formError.textContent = 'Incorrect password.';
+                    formError.classList.add('show');
+                    passwordInput.classList.add('error');
+                    return;
+                }
+                currentUser = account.username;
+                showDashboard(account.username, account.email);
+            }
+        }, 500);
+    });
+
+    setMode('login');
+
+    // Right-click + drag to rotate the Steve image (flat card, pseudo-3D flip)
+    (function () {
+        const viewer = document.getElementById('viewer');
+        const card = document.getElementById('steveCard');
+        let rotY = -15;
+        let tiltX = 0;
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        function applyTransform() {
+            card.style.transform = 'rotateX(' + tiltX + 'deg) rotateY(' + rotY + 'deg)';
+        }
+        applyTransform();
+
+        viewer.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+        });
+
+        viewer.addEventListener('mousedown', function (e) {
+            if (e.button !== 2) return;
+            dragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', function (e) {
+            if (!dragging) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            rotY += dx * 0.6;
+            tiltX = Math.max(-45, Math.min(45, tiltX - dy * 0.4));
+            applyTransform();
+        });
+
+        window.addEventListener('mouseup', function () {
+            dragging = false;
+        });
+
+        // Touch support: touch + drag rotates too
+        viewer.addEventListener('touchstart', function (e) {
+            dragging = true;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+        });
+        viewer.addEventListener('touchmove', function (e) {
+            if (!dragging) return;
+            const dx = e.touches[0].clientX - lastX;
+            const dy = e.touches[0].clientY - lastY;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+            rotY += dx * 0.6;
+            tiltX = Math.max(-45, Math.min(45, tiltX - dy * 0.4));
+            applyTransform();
+            e.preventDefault();
+        }, { passive: false });
+        viewer.addEventListener('touchend', function () {
+            dragging = false;
+        });
+    })();
+})();
+</script>
+
+</body>
+</html>
